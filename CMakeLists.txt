@@ -5,11 +5,8 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_library(minigit_paths src/PathLab.cpp src/RepositoryPaths.cpp src/FileSystem.cpp src/MiniGitRepository.cpp src/CommandLineApp.cpp)
+add_library(minigit_paths src/PathLab.cpp src/RepositoryPaths.cpp src/FileSystem.cpp src/IndexTable.cpp src/MiniGitRepository.cpp)
 target_include_directories(minigit_paths PUBLIC include)
-
-add_executable(minigit src/main.cpp)
-target_link_libraries(minigit PRIVATE minigit_paths)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -19,7 +16,7 @@ if(BUILD_TESTING)
 
     add_executable(repository_paths_tests tests/RepositoryPathsTests.cpp)
     target_link_libraries(repository_paths_tests PRIVATE minigit_paths)
-    add_test(NAME repository_paths_tests COMMAND repository_paths_tests)
+    add_test(NAME repository_paths_tests COMMAND repository_paths_tests)    
 
     add_executable(filesystem_tests tests/FileSystemTests.cpp)
     target_link_libraries(filesystem_tests PRIVATE minigit_paths)
@@ -29,18 +26,7 @@ if(BUILD_TESTING)
     target_link_libraries(minigit_repository_tests PRIVATE minigit_paths)
     add_test(NAME minigit_repository_tests COMMAND minigit_repository_tests)
 
-    add_executable(command_line_app_tests tests/CommandLineAppTests.cpp)
-    target_link_libraries(command_line_app_tests PRIVATE minigit_paths)
-    add_test(NAME command_line_app_tests COMMAND command_line_app_tests)
-
-    add_executable(interface_headers_tests tests/InterfaceHeadersTests.cpp)
-    target_link_libraries(interface_headers_tests PRIVATE minigit_paths)
-    add_test(NAME interface_headers_tests COMMAND interface_headers_tests)
-
-    # Integration test: runs the real minigit program in a scratch folder
-    add_test(NAME minigit_init_integration
-             COMMAND ${CMAKE_COMMAND}
-                     -DMINIGIT=$<TARGET_FILE:minigit>
-                     -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/init_integration
-                     -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/init_integration.cmake)
+    add_executable(index_table_tests tests/IndexTableTests.cpp)
+    target_link_libraries(index_table_tests PRIVATE minigit_paths)
+    add_test(NAME index_table_tests COMMAND index_table_tests)
 endif()
