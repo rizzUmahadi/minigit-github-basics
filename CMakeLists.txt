@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_library(minigit_paths src/PathLab.cpp src/RepositoryPaths.cpp src/FileSystem.cpp src/MiniGitRepository.cpp src/CommandLineApp.cpp)
+add_library(minigit_paths src/PathLab.cpp src/RepositoryPaths.cpp src/FileSystem.cpp src/MiniGitRepository.cpp src/CommandLineApp.cpp src/IndexTable.cpp)
 target_include_directories(minigit_paths PUBLIC include)
 
 add_executable(minigit src/main.cpp)
@@ -43,4 +43,8 @@ if(BUILD_TESTING)
                      -DMINIGIT=$<TARGET_FILE:minigit>
                      -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/init_integration
                      -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/init_integration.cmake)
+
+    add_executable(index_table_tests tests/IndexTableTests.cpp)
+    target_link_libraries(index_table_tests PRIVATE minigit_paths)
+    add_test(NAME index_table_tests COMMAND index_table_tests)
 endif()
