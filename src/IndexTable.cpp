@@ -40,6 +40,10 @@ void IndexTable::load() {
         return;
     }
 
+    if (std::filesystem::is_directory(indexFile_)) {
+        throw std::runtime_error("index path is a folder: " + indexFile_.string());
+    }
+
     const std::vector<char> bytes = fileSystem_.readBytes(indexFile_);
     std::string line;
     for (char c : bytes) {
