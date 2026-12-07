@@ -32,5 +32,37 @@ void IndexTable::add(const std::string& path) {
     }
     entries_.insert(position, path);
 }
+void IndexTable::load() {
+    entries_.clear();
+
+    // A missing index.txt just means nothing is tracked yet.
+    if (!std::filesystem::exists(indexFile_)) {
+        return;
+    }
+
+    const std::vector<char> bytes = fileSystem_.readBytes(indexFile_);
+    std::string line;
+    for (char c : bytes) {
+        if (c == '\n') {
+            if (!line.empty() && line.back() == '\r') {
+                line.pop_back();
+            }
+            if (!line.empty()) {
+                add(line);
+            }
+            line.clear();
+        } else {
+            line += c;
+        }
+    }
+    // Last line with no newline at the end
+    if (!line.empty() && line.back() == '\r') {
+        line.pop_back();
+    }
+    if (!line.empty()) {
+        add(line);
+    }
+}
+
 
 } // namespace minigit
