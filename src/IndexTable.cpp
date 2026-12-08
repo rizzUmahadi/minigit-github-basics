@@ -32,6 +32,42 @@ void IndexTable::add(const std::string& path) {
     }
     entries_.insert(position, path);
 }
+void IndexTable::load() {
+    entries_.clear();
+
+    // A missing index.txt just means nothing is tracked yet.
+    if (!std::filesystem::exists(indexFile_)) {
+        return;
+    }
+
+    if (std::filesystem::is_directory(indexFile_)) {
+        throw std::runtime_error("index path is a folder: " + indexFile_.string());
+    }
+
+    const std::vector<char> bytes = fileSystem_.readBytes(indexFile_);
+    std::string line;
+    for (char c : bytes) {
+        if (c == '\n') {
+            if (!line.empty() && line.back() == '\r') {
+                line.pop_back();
+            }
+            if (!line.empty()) {
+                add(line);
+            }
+            line.clear();
+        } else {
+            line += c;
+        }
+    }
+    // Last line with no newline at the end
+    if (!line.empty() && line.back() == '\r') {
+        line.pop_back();
+    }
+    if (!line.empty()) {
+        add(line);
+    }
+}
+
 
 void IndexTable::save() const {
     // One path per line, each ending in '\n'. An empty list writes a 0-byte file,
