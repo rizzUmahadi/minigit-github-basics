@@ -69,4 +69,15 @@ void IndexTable::load() {
 }
 
 
+void IndexTable::save() const {
+    // One path per line, each ending in '\n'. An empty list writes a 0-byte file,
+    // which is exactly what minigit init creates.
+    std::string text;
+    for (const std::string& entry : entries_) {
+        text += entry;
+        text += '\n';
+    }
+    fileSystem_.writeBytes(indexFile_, std::vector<char>(text.begin(), text.end()));
+}
+
 } // namespace minigit
