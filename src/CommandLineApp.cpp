@@ -34,7 +34,18 @@ int CommandLineApp::run(int argc, char* argv[]) const {
             std::cout << "Initialized empty MiniGit repository in " << metadataDir << "\n";
             return 0;
         }
-
+        // minigit add <file>
+        if (command == "add") {
+            if (argc != 3) {
+                std::cerr << "Error: usage is minigit add <file>\n";
+                return 1;
+            }
+            MiniGitRepository repository(root_);
+            repository.add(argv[2]);
+            std::cout << "Staged " << argv[2] << "\n";
+            return 0;
+        }
+        
         std::cerr << "Error: unknown command '" << command << "'\n";
         return 1;
     } catch (const std::exception& error) {
