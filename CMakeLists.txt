@@ -51,4 +51,8 @@ if(BUILD_TESTING)
     add_executable(index_table_entries_tests tests/IndexTableEntriesTests.cpp)
     target_link_libraries(index_table_entries_tests PRIVATE minigit_paths)
     add_test(NAME index_table_entries_tests COMMAND index_table_entries_tests)
+
+    add_executable(index_table_save_tests tests/IndexTableSaveTests.cpp)
+    target_link_libraries(index_table_save_tests PRIVATE minigit_paths)
+    add_test(NAME index_table_save_tests COMMAND index_table_save_tests)
 endif()
