@@ -1,7 +1,6 @@
 #include "MiniGitRepository.hpp"
 #include "IndexTable.hpp"
 
-#include <iostream>
 #include <stdexcept>
 #include <system_error>
 
@@ -56,8 +55,6 @@ void MiniGitRepository::add(const std::string& file) {
         index.add(relativePath);
     }
     index.save();
-
-    std::cout << "Staged " << relativePath << '\n';
 }
 
 } // namespace minigit

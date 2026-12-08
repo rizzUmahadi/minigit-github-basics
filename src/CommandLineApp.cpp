@@ -35,16 +35,6 @@ int CommandLineApp::run(int argc, char* argv[]) const {
             return 0;
         }
 
-        if (command == "add") {
-            if (argc != 3) {
-                std::cerr << "Error: usage: minigit add <file>\n";
-                return 1;
-            }
-            MiniGitRepository repository(root_);
-            repository.add(argv[2]);
-            return 0;
-        }
-
         std::cerr << "Error: unknown command '" << command << "'\n";
         return 1;
     } catch (const std::exception& error) {
