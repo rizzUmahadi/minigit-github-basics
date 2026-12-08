@@ -114,5 +114,86 @@ int main() {
     }
     std::cout << "Init command test passed\n";
 
+    // add command
+    {
+        const fs::path root = fs::temp_directory_path() /
+            ("cla_test_add_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        fs::remove_all(root);
+        fs::create_directories(root);
+
+        char add[] = "add";
+        char notes[] = "notes.txt";
+        char other[] = "other.txt";
+        char missing[] = "missing.txt";
+        char init[] = "init";
+        std::string errorOutput;
+
+        // add before init fails with Error:
+        {
+            char* argv[] = {program, add, notes};
+            if (runWithArgs(root, 3, argv, errorOutput) != 1 || !startsWithError(errorOutput)) {
+                std::cerr << "add test failed: add before init should print Error: and return 1\n";
+                fs::remove_all(root);
+                return 1;
+            }
+        }
+
+        // set up the repository and a file to stage
+        {
+            char* argv[] = {program, init};
+            runWithArgs(root, 2, argv, errorOutput);
+            std::ofstream out(root / "notes.txt", std::ios::binary);
+            out << "hello";
+        }
+
+        // add with no file fails
+        {
+            char* argv[] = {program, add};
+            if (runWithArgs(root, 2, argv, errorOutput) != 1 || !startsWithError(errorOutput)) {
+                std::cerr << "add test failed: add with no file should print Error: and return 1\n";
+                fs::remove_all(root);
+                return 1;
+            }
+        }
+
+        // add with two files fails
+        {
+            char* argv[] = {program, add, notes, other};
+            if (runWithArgs(root, 4, argv, errorOutput) != 1 || !startsWithError(errorOutput)) {
+                std::cerr << "add test failed: add with two files should print Error: and return 1\n";
+                fs::remove_all(root);
+                return 1;
+            }
+        }
+
+        // add of a missing file fails
+        {
+            char* argv[] = {program, add, missing};
+            if (runWithArgs(root, 3, argv, errorOutput) != 1 || !startsWithError(errorOutput)) {
+                std::cerr << "add test failed: add of a missing file should print Error: and return 1\n";
+                fs::remove_all(root);
+                return 1;
+            }
+        }
+
+        // successful add returns 0 and stages the file
+        {
+            char* argv[] = {program, add, notes};
+            if (runWithArgs(root, 3, argv, errorOutput) != 0) {
+                std::cerr << "add test failed: add after init should return 0\n";
+                fs::remove_all(root);
+                return 1;
+            }
+            if (!fs::exists(root / ".minigit" / "stage" / "notes.txt")) {
+                std::cerr << "add test failed: notes.txt was not staged\n";
+                fs::remove_all(root);
+                return 1;
+            }
+        }
+
+        fs::remove_all(root);
+    }
+    std::cout << "Add command test passed\n";
+
     return 0;
 }
