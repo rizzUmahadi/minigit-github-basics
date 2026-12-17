@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
  
-add_library(minigit_paths src/PathLab.cpp src/RepositoryPaths.cpp src/FileSystem.cpp src/MiniGitRepository.cpp src/CommandLineApp.cpp src/IndexTable.cpp src/HeadRef.cpp)
+add_library(minigit_paths src/PathLab.cpp src/RepositoryPaths.cpp src/FileSystem.cpp src/MiniGitRepository.cpp src/CommandLineApp.cpp src/IndexTable.cpp src/HeadRef.cpp src/CommitStore.cpp)
 target_include_directories(minigit_paths PUBLIC include)
  
 add_executable(minigit src/main.cpp)
@@ -68,6 +68,10 @@ if(BUILD_TESTING)
     add_executable(head_ref_tests tests/HeadRefTests.cpp)
     target_link_libraries(head_ref_tests PRIVATE minigit_paths)
     add_test(NAME head_ref_tests COMMAND head_ref_tests)
+
+    add_executable(commit_store_tests tests/CommitStoreTests.cpp)
+    target_link_libraries(commit_store_tests PRIVATE minigit_paths)
+    add_test(NAME commit_store_tests COMMAND commit_store_tests)
 
 endif()
  
