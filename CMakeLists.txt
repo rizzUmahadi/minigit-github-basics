@@ -73,5 +73,9 @@ if(BUILD_TESTING)
     target_link_libraries(commit_store_tests PRIVATE minigit_paths)
     add_test(NAME commit_store_tests COMMAND commit_store_tests)
 
+    add_executable(commit_store_read_tests tests/CommitStoreReadTests.cpp)
+    target_link_libraries(commit_store_read_tests PRIVATE minigit_paths)
+    add_test(NAME commit_store_read_tests COMMAND commit_store_read_tests)
+
 endif()
  
