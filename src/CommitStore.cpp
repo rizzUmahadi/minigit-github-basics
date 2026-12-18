@@ -1,4 +1,5 @@
 #include "CommitStore.hpp"
+#include <optional>
 
 #include <set>
 #include <stdexcept>
