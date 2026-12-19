@@ -1,4 +1,4 @@
-// Tests for the HeadRef constructor (M4).
+// Tests for the HeadRef (M4).
 #include "HeadRef.hpp"
 
 #include <chrono>
@@ -8,6 +8,7 @@
 #include <iostream>
 #include <iterator>
 #include <string>
+#include <optional>
 
 namespace fs = std::filesystem;
 
@@ -70,8 +71,58 @@ int main() {
             }
         }
         std::cout << "nested missing path test passed\n";
+
+        
+        // read() on an empty HEAD gives no value
+        {
+            const fs::path head = root / "empty-HEAD";
+            { std::ofstream out(head, std::ios::binary); }
+            const minigit::HeadRef headRef(head);
+            if (headRef.read().has_value()) {
+                return fail(root, "read() on an empty HEAD should give no value");
+            }
+        }
+        std::cout << "read empty HEAD test passed\n";
+
+        // read() gives the ID, with or without a trailing newline, and leaves HEAD unchanged
+        {
+            const fs::path head = root / "id-HEAD";
+            const std::string inputs[] = {"1", "1\n", "1\r\n"};
+            for (const std::string& input : inputs) {
+                {
+                    std::ofstream out(head, std::ios::binary);
+                    out << input;
+                }
+                const minigit::HeadRef headRef(head);
+                const std::optional<std::string> id = headRef.read();
+                if (!id.has_value() || *id != "1") {
+                    return fail(root, "read() should give \"1\" for every line ending");
+                }
+                if (readFile(head) != input) {
+                    return fail(root, "read() changed HEAD");
+                }
+            }
+        }
+        std::cout << "read ID test passed\n";
+
+        // read() throws when HEAD is missing or is a folder
+        {
+            const minigit::HeadRef missing(root / "no-HEAD");
+            fs::create_directories(root / "folder-HEAD");
+            const minigit::HeadRef folder(root / "folder-HEAD");
+
+            bool missingThrew = false;
+            bool folderThrew = false;
+            try { missing.read(); } catch (const std::exception&) { missingThrew = true; }
+            try { folder.read(); } catch (const std::exception&) { folderThrew = true; }
+            if (!missingThrew || !folderThrew) {
+                return fail(root, "read() should throw when HEAD is missing or is a folder");
+            }
+        }
+        std::cout << "read error test passed\n";
+
     } catch (const std::exception& error) {
-        return fail(root, std::string("HeadRef constructor test failed: ") + error.what());
+        return fail(root, std::string("HeadRef test failed: ") + error.what());
     }
 
     fs::remove_all(root);
