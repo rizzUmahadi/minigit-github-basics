@@ -1,8 +1,13 @@
 #include "MiniGitRepository.hpp"
+#include "CommitStore.hpp"
+#include "HeadRef.hpp"
 #include "IndexTable.hpp"
 
+#include <iostream>
+#include <optional>
 #include <stdexcept>
 #include <system_error>
+#include <vector>
 
 namespace minigit {
 
@@ -57,4 +62,29 @@ void MiniGitRepository::add(const std::string& file) {
     index.save();
 }
 
+void MiniGitRepository::log() const {
+    if (!isInitialized()) {
+        throw std::runtime_error("not an initialized MiniGit repository");
+    }
+
+    const HeadRef head(paths_.headFile());
+    const std::optional<std::string> headId = head.read();
+    if (!headId.has_value()) {
+        std::cout << "No commits yet\n";
+        return;
+    }
+
+    const CommitStore store(paths_);
+    const std::vector<CommitInfo> commits = store.history(*headId);
+    for (std::size_t i = 0; i < commits.size(); ++i) {
+        if (i > 0) {
+            std::cout << "\n";
+        }
+        std::cout << "commit " << commits[i].id << "\n"
+                  << "Time: " << commits[i].time << "\n"
+                  << "\n"
+                  << "    " << commits[i].message << "\n";
+    }
+    
+}
 } // namespace minigit
