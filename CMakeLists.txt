@@ -49,6 +49,12 @@ if(BUILD_TESTING)
                      -DMINIGIT=$<TARGET_FILE:minigit>
                      -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/add_integration
                      -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/add_integration.cmake)
+
+                         add_test(NAME minigit_commit_log_integration
+             COMMAND ${CMAKE_COMMAND}
+                     -DMINIGIT=$<TARGET_FILE:minigit>
+                     -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/commit_log_integration
+                     -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/commit_log_integration.cmake)
  
     add_executable(index_table_tests tests/IndexTableTests.cpp)
     target_link_libraries(index_table_tests PRIVATE minigit_paths)
