@@ -3,6 +3,7 @@
 
 #include <filesystem>
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 #include <vector>
 #include <string>
@@ -218,5 +219,84 @@ int main()
     }
     std::cout << "Add error tests passed\n";
 
+        // Log: throws when not initialized, prints "No commits yet" for an empty HEAD,
+    // and prints commits newest first without changing any file.
+    {
+        const fs::path root = freshTempDir("mgr_test_log");
+        minigit::MiniGitRepository repo(root);
+
+        std::string errorMessage;
+        // Runs log() with std::cout redirected, so the test can read what was printed.
+        auto captureLog = [&repo, &errorMessage](bool &threw) {
+            std::ostringstream captured;
+            std::streambuf *oldBuffer = std::cout.rdbuf(captured.rdbuf());
+            threw = false;
+            try
+            {
+                repo.log();
+            }
+            catch (const std::runtime_error &error)
+            {
+                threw = true;
+                errorMessage = error.what();
+            }
+            std::cout.rdbuf(oldBuffer);
+            return captured.str();
+        };
+        // Writes .minigit/commits/<id>/ by hand, in the format from docs/storage-format.md.
+        auto writeText = [&fileSystem](const fs::path &path, const std::string &text) {
+            fileSystem.writeBytes(path, std::vector<char>(text.begin(), text.end()));
+        };
+
+        bool threw = false;
+        std::string output = captureLog(threw);
+        if (!threw)
+            return fail("log test failed: uninitialized repository did not throw", root);
+        if (errorMessage != "not an initialized MiniGit repository")
+            return fail("log test failed: uninitialized repository threw the wrong message", root);
+        if (!output.empty())
+            return fail("log test failed: uninitialized repository printed output", root);
+
+        repo.init();
+        output = captureLog(threw);
+        if (threw)
+            return fail("log test failed: empty HEAD threw", root);
+        if (output != "No commits yet\n")
+            return fail("log test failed: empty HEAD did not print 'No commits yet'", root);
+
+        const fs::path commits = root / ".minigit" / "commits";
+        fs::create_directories(commits / "1");
+        writeText(commits / "1" / "message.txt", "first");
+        writeText(commits / "1" / "time.txt", "2026-12-19 10:00:00");
+        writeText(commits / "1" / "parent.txt", "");
+        writeText(root / ".minigit" / "HEAD", "1");
+        output = captureLog(threw);
+        if (threw)
+            return fail("log test failed: one commit threw", root);
+        if (output != "commit 1\nTime: 2026-12-19 10:00:00\n\n    first\n")
+            return fail("log test failed: one commit printed the wrong text", root);
+
+        fs::create_directories(commits / "2");
+        writeText(commits / "2" / "message.txt", "second");
+        writeText(commits / "2" / "time.txt", "2026-12-19 11:30:00");
+        writeText(commits / "2" / "parent.txt", "1");
+        writeText(root / ".minigit" / "HEAD", "2");
+        const std::vector<char> headBefore = fileSystem.readBytes(root / ".minigit" / "HEAD");
+        const std::vector<char> indexBefore = fileSystem.readBytes(root / ".minigit" / "index.txt");
+        output = captureLog(threw);
+        if (threw)
+            return fail("log test failed: two commits threw", root);
+        if (output != "commit 2\nTime: 2026-12-19 11:30:00\n\n    second\n"
+                      "\n"
+                      "commit 1\nTime: 2026-12-19 10:00:00\n\n    first\n")
+            return fail("log test failed: two commits were not printed newest first", root);
+        if (fileSystem.readBytes(root / ".minigit" / "HEAD") != headBefore)
+            return fail("log test failed: HEAD was changed", root);
+        if (fileSystem.readBytes(root / ".minigit" / "index.txt") != indexBefore)
+            return fail("log test failed: index.txt was changed", root);
+        fs::remove_all(root);
+    }
+    std::cout << "Log tests passed\n";
+    
     return 0;
 }
