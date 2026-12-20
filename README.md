@@ -1,25 +1,31 @@
-# CSC350 MiniGit Week 1: C++, Git, and GitHub
+# CSC350 MiniGit Project
 
-A beginner-friendly C++17 classroom repository for learning filesystem paths, CMake, local testing, GitHub Issues, pull requests, code review, and CI. Start with [`docs/tutorial.md`](docs/tutorial.md), then choose a small task from [`TODO.md`](TODO.md).
+MiniGit is a small version control tool written in C++. It copies the basic ideas of Git, letting you start a repository, stage files, save commits and view the history.
 
 ## Windows setup
 
-Install Visual Studio 2022 with **Desktop development with C++** and the CMake tools. Clone with GitHub Desktop, then open the project folder in Visual Studio. Use the CMake configure/build buttons or a Developer PowerShell from the repository root:
+Install Visual Studio 2022 with **Desktop development with C++** and the CMake tools. Clone with GitHub Desktop, then open the project folder in Visual Studio. Use the CMake configure/build buttons or a Developer PowerShell from the repository root.
+
+## Build and run tests
+
+From the repository root:
 
 ```powershell
 cmake -S . -B build
 cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
+After building, the program is at `build/Release/minigit.exe` on Windows and `build/minigit` on Mac and Linux. Run it from inside the project folder you want to track.
 
-## Classroom workflow
+## Commands
 
-1. Read the task in `TODO.md` and create or open its GitHub Issue.
-2. Create a branch for that one Issue.
-3. Implement the smallest useful change and its test.
-4. Configure, build, and run CTest locally.
-5. Push the branch and open a PR; explain the change and test evidence.
-6. Review a classmate's PR and respond to feedback.
-7. Merge only after the required review and CI checks pass.
+1. `minigit init` creates the `.minigit/` folder with an empty `HEAD`, `index.txt`, `stage/` and `commits/`. Running it again in a valid  changes nothing.
+2. `minigit add <file>` copies the file's current contents into `.minigit/stage/` and lists its path in `index.txt`.
+3. `minigit commit -m "<message>"` saves a snapshot of every tracked file in `.minigit/commits/<id>/`, updates `HEAD`, and empties the stage. 
+4. `minigit log` prints every commit, newest first, with its ID, time and message. 
 
-See [`docs/tutorial.md`](docs/tutorial.md) for the end-to-end walkthrough. Supporting material is in `docs/`, and starter Issue descriptions are in `issue-drafts/`.
+Any error prints `Error: <message>` and exits with code 1.
+
+## Storage format
+
+See [`docs/storage-format.md`](docs/storage-format.md) for how MiniGit lays out the `.minigit/` folder and what each command reads and writes.
