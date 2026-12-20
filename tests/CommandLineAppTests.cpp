@@ -194,6 +194,117 @@ int main() {
         fs::remove_all(root);
     }
     std::cout << "Add command test passed\n";
+    // commit command
+    {
+        const fs::path root = fs::temp_directory_path() /
+            ("cla_test_commit_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        fs::remove_all(root);
+        fs::create_directories(root);
 
+        char commit[] = "commit";
+        char dashM[] = "-m";
+        char dashX[] = "-x";
+        char message[] = "first message";
+        char extra[] = "extra";
+        char add[] = "add";
+        char notes[] = "notes.txt";
+        char init[] = "init";
+        const std::string usage = "Error: usage is minigit commit -m <message>\n";
+        std::string errorOutput;
+
+        // commit with no -m fails with the usage message
+        {
+            char* argv[] = {program, commit};
+            if (runWithArgs(root, 2, argv, errorOutput) != 1 || errorOutput != usage) {
+                std::cerr << "commit test failed: commit with no -m should print the usage error and return 1\n";
+                fs::remove_all(root);
+                return 1;
+            }
+        }
+
+        // commit -m with no message fails with the usage message
+        {
+            char* argv[] = {program, commit, dashM};
+            if (runWithArgs(root, 3, argv, errorOutput) != 1 || errorOutput != usage) {
+                std::cerr << "commit test failed: commit -m with no message should print the usage error and return 1\n";
+                fs::remove_all(root);
+                return 1;
+            }
+        }
+
+        // a wrong flag fails with the usage message
+        {
+            char* argv[] = {program, commit, dashX, message};
+            if (runWithArgs(root, 4, argv, errorOutput) != 1 || errorOutput != usage) {
+                std::cerr << "commit test failed: commit with a wrong flag should print the usage error and return 1\n";
+                fs::remove_all(root);
+                return 1;
+            }
+        }
+
+        // extra arguments fail with the usage message
+        {
+            char* argv[] = {program, commit, dashM, message, extra};
+            if (runWithArgs(root, 5, argv, errorOutput) != 1 || errorOutput != usage) {
+                std::cerr << "commit test failed: commit with extra arguments should print the usage error and return 1\n";
+                fs::remove_all(root);
+                return 1;
+            }
+        }
+
+        // commit before init reaches the repository and fails with Error:
+        {
+            char* argv[] = {program, commit, dashM, message};
+            if (runWithArgs(root, 4, argv, errorOutput) != 1 || !startsWithError(errorOutput)) {
+                std::cerr << "commit test failed: commit before init should print Error: and return 1\n";
+                fs::remove_all(root);
+                return 1;
+            }
+        }
+
+        // set up the repository and a file to stage
+        {
+            char* argv[] = {program, init};
+            runWithArgs(root, 2, argv, errorOutput);
+            std::ofstream out(root / "notes.txt", std::ios::binary);
+            out << "hello";
+        }
+
+        // commit with nothing staged fails with Error:
+        {
+            char* argv[] = {program, commit, dashM, message};
+            if (runWithArgs(root, 4, argv, errorOutput) != 1 || !startsWithError(errorOutput)) {
+                std::cerr << "commit test failed: commit with nothing staged should print Error: and return 1\n";
+                fs::remove_all(root);
+                return 1;
+            }
+        }
+
+        // successful commit returns 0 and prints "Committed <id>: <message>" to stdout
+        {
+            char* addArgv[] = {program, add, notes};
+            runWithArgs(root, 3, addArgv, errorOutput);
+
+            std::ostringstream capturedOut;
+            std::streambuf* originalOut = std::cout.rdbuf(capturedOut.rdbuf());
+            char* argv[] = {program, commit, dashM, message};
+            const int exitCode = runWithArgs(root, 4, argv, errorOutput);
+            std::cout.rdbuf(originalOut);
+
+            if (exitCode != 0 || !errorOutput.empty()) {
+                std::cerr << "commit test failed: commit after add should return 0 without an error\n";
+                fs::remove_all(root);
+                return 1;
+            }
+            if (capturedOut.str().find("Committed 1: first message\n") == std::string::npos) {
+                std::cerr << "commit test failed: commit should print \"Committed 1: first message\" to stdout\n";
+                fs::remove_all(root);
+                return 1;
+            }
+        }
+
+        fs::remove_all(root);
+    }
+    std::cout << "Commit command test passed\n";
     return 0;
 }
