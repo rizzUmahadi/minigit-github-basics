@@ -65,6 +65,10 @@ if(BUILD_TESTING)
     target_link_libraries(index_table_save_tests PRIVATE minigit_paths)
     add_test(NAME index_table_save_tests COMMAND index_table_save_tests)
 
+    add_executable(minigit_repository_commit_tests tests/MiniGitRepositoryCommitTests.cpp)
+    target_link_libraries(minigit_repository_commit_tests PRIVATE minigit_paths)
+    add_test(NAME minigit_repository_commit_tests COMMAND minigit_repository_commit_tests)
+
     add_executable(head_ref_tests tests/HeadRefTests.cpp)
     target_link_libraries(head_ref_tests PRIVATE minigit_paths)
     add_test(NAME head_ref_tests COMMAND head_ref_tests)

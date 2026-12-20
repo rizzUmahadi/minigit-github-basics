@@ -87,4 +87,72 @@ void MiniGitRepository::log() const {
     }
     
 }
+
+namespace {
+
+// True if the folder holds at least one file, in any subfolder.
+bool hasAnyFile(const std::filesystem::path& folder) {
+    std::error_code error;
+    if (!std::filesystem::is_directory(folder, error)) {
+        return false;
+    }
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(folder)) {
+        if (entry.is_regular_file()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Deletes everything inside the folder but keeps the folder itself.
+void emptyFolder(const std::filesystem::path& folder) {
+    for (const auto& entry : std::filesystem::directory_iterator(folder)) {
+        std::filesystem::remove_all(entry.path());
+    }
+}
+
+} // namespace
+
+void MiniGitRepository::commit(const std::string& message) {
+    // 1. Every check comes first, so an error changes nothing.
+    if (!isInitialized()) {
+        throw std::runtime_error("not an initialized MiniGit repository");
+    }
+    if (message.empty()) {
+        throw std::runtime_error("commit message is empty");
+    }
+    if (!hasAnyFile(paths_.stageDir())) {
+        throw std::runtime_error("nothing to commit (no files staged)");
+    }
+
+    IndexTable index(paths_.indexFile());
+    index.load();
+    const std::vector<std::string> files = index.files();
+
+    HeadRef head(paths_.headFile());
+    const std::optional<std::string> parent = head.read();
+
+    // 2. Every tracked file must be in the snapshot. A file that was not added again
+    //    since the last commit is not in the stage (the stage is emptied after each
+    //    commit), so it is copied back from the parent commit unchanged.
+    for (const std::string& file : files) {
+        const std::filesystem::path staged = paths_.stageFile(file);
+        if (fileSystem_.fileExists(staged)) {
+            continue;
+        }
+        if (!parent.has_value()) {
+            throw std::runtime_error("tracked file is missing from the stage: " + file);
+        }
+        fileSystem_.createDirectories(staged.parent_path());
+        fileSystem_.copy(paths_.committedFile(*parent, file), staged);
+    }
+
+    // 3. Save the commit, point HEAD at it, then empty the stage.
+    const CommitStore store(paths_);
+    const std::string id = store.nextId();
+    store.create(id, files, message, parent);
+    head.update(id);
+    emptyFolder(paths_.stageDir());
+}
+
 } // namespace minigit
