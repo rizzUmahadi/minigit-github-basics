@@ -306,5 +306,88 @@ int main() {
         fs::remove_all(root);
     }
     std::cout << "Commit command test passed\n";
+        // log command
+    {
+        const fs::path root = fs::temp_directory_path() /
+            ("cla_test_log_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        fs::remove_all(root);
+        fs::create_directories(root);
+
+        char log[] = "log";
+        char extra[] = "extra";
+        char init[] = "init";
+        char add[] = "add";
+        char notes[] = "notes.txt";
+        char commit[] = "commit";
+        char dashM[] = "-m";
+        char message[] = "first message";
+        std::string errorOutput;
+
+        // log with an extra argument fails with the usage message
+        {
+            char* argv[] = {program, log, extra};
+            if (runWithArgs(root, 3, argv, errorOutput) != 1 ||
+                errorOutput != "Error: usage is minigit log\n") {
+                std::cerr << "log test failed: log with extra arguments should print the usage error and return 1\n";
+                fs::remove_all(root);
+                return 1;
+            }
+        }
+
+        // log before init reaches the repository and fails with Error:
+        {
+            char* argv[] = {program, log};
+            if (runWithArgs(root, 2, argv, errorOutput) != 1 || !startsWithError(errorOutput)) {
+                std::cerr << "log test failed: log before init should print Error: and return 1\n";
+                fs::remove_all(root);
+                return 1;
+            }
+        }
+
+        // log after init (no commits yet) returns 0
+        {
+            char* initArgv[] = {program, init};
+            runWithArgs(root, 2, initArgv, errorOutput);
+            char* argv[] = {program, log};
+            if (runWithArgs(root, 2, argv, errorOutput) != 0 || !errorOutput.empty()) {
+                std::cerr << "log test failed: log after init should return 0 without an error\n";
+                fs::remove_all(root);
+                return 1;
+            }
+        }
+
+        // log after a commit returns 0 and prints the commit to stdout
+        {
+            {
+                std::ofstream out(root / "notes.txt", std::ios::binary);
+                out << "hello";
+            }
+            char* addArgv[] = {program, add, notes};
+            runWithArgs(root, 3, addArgv, errorOutput);
+            char* commitArgv[] = {program, commit, dashM, message};
+            runWithArgs(root, 4, commitArgv, errorOutput);
+
+            std::ostringstream capturedOut;
+            std::streambuf* originalOut = std::cout.rdbuf(capturedOut.rdbuf());
+            char* argv[] = {program, log};
+            const int exitCode = runWithArgs(root, 2, argv, errorOutput);
+            std::cout.rdbuf(originalOut);
+
+            if (exitCode != 0 || !errorOutput.empty()) {
+                std::cerr << "log test failed: log after a commit should return 0 without an error\n";
+                fs::remove_all(root);
+                return 1;
+            }
+            if (capturedOut.str().find("commit 1\n") == std::string::npos ||
+                capturedOut.str().find("    first message\n") == std::string::npos) {
+                std::cerr << "log test failed: log after a commit should print the commit ID and message to stdout\n";
+                fs::remove_all(root);
+                return 1;
+            }
+        }
+
+        fs::remove_all(root);
+    }
+    std::cout << "Log command test passed\n";
     return 0;
 }
